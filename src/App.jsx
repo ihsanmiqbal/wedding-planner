@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import Dashboard from './Dashboard'
+import Checklist from './Checklist'
 
 export default function App() {
   const [session, setSession] = useState(null)
   const [anggota, setAnggota] = useState(undefined)
+  const [halaman, setHalaman] = useState('dashboard')
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
@@ -32,11 +34,22 @@ export default function App() {
     </main>
   )
   if (anggota === undefined) return <main>Memuat...</main>
+
   return (
     <main>
       <h1>Wedding Planner</h1>
-      <p>{anggota ? `Halo, ${anggota.nama} (${anggota.role})`
-        : `${email} belum terdaftar.`}</p>
+      {anggota ? (
+        <>
+          <p>Halo, {anggota.nama} ({anggota.role})</p>
+          <nav>
+            <button onClick={() => setHalaman('dashboard')}>Dashboard</button>
+            <button onClick={() => setHalaman('checklist')}>Checklist</button>
+          </nav>
+          {halaman === 'dashboard'
+            ? <Dashboard role={anggota.role} />
+            : <Checklist role={anggota.role} />}
+        </>
+      ) : <p>{email} belum terdaftar.</p>}
       <button onClick={keluar}>Keluar</button>
     </main>
   )
