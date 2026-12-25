@@ -6,6 +6,7 @@ import Tamu from './Tamu'
 import Anggaran from './Anggaran'
 import Vendor from './Vendor'
 import Acara from './Acara'
+import Anggota from './Anggota'
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -54,6 +55,7 @@ export default function App() {
             <button onClick={() => setHalaman('acara')}>Acara</button>
             {admin && <button onClick={() => setHalaman('anggaran')}>Anggaran</button>}
             {admin && <button onClick={() => setHalaman('vendor')}>Vendor</button>}
+            {admin && <button onClick={() => setHalaman('anggota')}>Anggota</button>}
           </nav>
           {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
           {halaman === 'checklist' && <Checklist role={anggota.role} />}
@@ -61,6 +63,7 @@ export default function App() {
           {halaman === 'acara' && <Acara role={anggota.role} />}
           {halaman === 'anggaran' && admin && <Anggaran />}
           {halaman === 'vendor' && admin && <Vendor />}
+          {halaman === 'anggota' && admin && <Anggota emailSaya={email} />}
         </>
       ) : <p>{email} belum terdaftar.</p>}
       <button onClick={keluar}>Keluar</button>
