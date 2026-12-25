@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import Dashboard from './Dashboard'
 import Checklist from './Checklist'
 import Tamu from './Tamu'
+import Anggaran from './Anggaran'
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -46,10 +47,14 @@ export default function App() {
             <button onClick={() => setHalaman('dashboard')}>Dashboard</button>
             <button onClick={() => setHalaman('checklist')}>Checklist</button>
             <button onClick={() => setHalaman('tamu')}>Tamu</button>
+            {anggota.role === 'admin' && (
+              <button onClick={() => setHalaman('anggaran')}>Anggaran</button>
+            )}
           </nav>
           {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
           {halaman === 'checklist' && <Checklist role={anggota.role} />}
           {halaman === 'tamu' && <Tamu role={anggota.role} />}
+          {halaman === 'anggaran' && anggota.role === 'admin' && <Anggaran />}
         </>
       ) : <p>{email} belum terdaftar.</p>}
       <button onClick={keluar}>Keluar</button>
