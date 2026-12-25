@@ -8,6 +8,19 @@ import Vendor from './Vendor'
 import Acara from './Acara'
 import Anggota from './Anggota'
 
+const kelopak = [
+  [5, 28, '#8FAF8F', 1, 13], [20, 18, '#E7B8B0', 6, 17],
+  [38, 36, '#B9CDB3', 9, 19], [55, 20, '#E7B8B0', 3, 12],
+  [70, 30, '#8FAF8F', 11, 16], [88, 22, '#D9C58F', 7, 14],
+  [30, 16, '#D9C58F', 12, 15], [80, 40, '#B9CDB3', 2, 21],
+]
+
+const latar = kelopak.map(([kiri, ukuran, warna, tunda, durasi]) => (
+  <span key={kiri} className="kelopak" aria-hidden="true"
+    style={{ left: `${kiri}%`, width: ukuran, height: ukuran, background: warna,
+      animationDelay: `-${tunda}s`, animationDuration: `${durasi}s` }} />
+))
+
 export default function App() {
   const [session, setSession] = useState(null)
   const [anggota, setAnggota] = useState(undefined)
@@ -33,40 +46,58 @@ export default function App() {
   const keluar = () => supabase.auth.signOut()
 
   if (!session) return (
-    <main>
-      <h1>Wedding Planner</h1>
-      <button onClick={masuk}>Masuk dengan Google</button>
-    </main>
+    <>
+      {latar}
+      <main>
+        <h1>Wedding Planner</h1>
+        <p>Rencana hari bahagia kita</p>
+        <button onClick={masuk}>Masuk dengan Google</button>
+      </main>
+    </>
   )
   if (anggota === undefined) return <main>Memuat...</main>
-
-  const admin = anggota?.role === 'admin'
-
-  return (
+  if (!anggota) return (
     <main>
-      <h1>Wedding Planner</h1>
-      {anggota ? (
-        <>
-          <p>Halo, {anggota.nama} ({anggota.role})</p>
-          <nav>
-            <button onClick={() => setHalaman('dashboard')}>Dashboard</button>
-            <button onClick={() => setHalaman('checklist')}>Checklist</button>
-            <button onClick={() => setHalaman('tamu')}>Tamu</button>
-            <button onClick={() => setHalaman('acara')}>Acara</button>
-            {admin && <button onClick={() => setHalaman('anggaran')}>Anggaran</button>}
-            {admin && <button onClick={() => setHalaman('vendor')}>Vendor</button>}
-            {admin && <button onClick={() => setHalaman('anggota')}>Anggota</button>}
-          </nav>
-          {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
-          {halaman === 'checklist' && <Checklist role={anggota.role} />}
-          {halaman === 'tamu' && <Tamu role={anggota.role} />}
-          {halaman === 'acara' && <Acara role={anggota.role} />}
-          {halaman === 'anggaran' && admin && <Anggaran />}
-          {halaman === 'vendor' && admin && <Vendor />}
-          {halaman === 'anggota' && admin && <Anggota emailSaya={email} />}
-        </>
-      ) : <p>{email} belum terdaftar.</p>}
+      <p>{email} belum terdaftar.</p>
       <button onClick={keluar}>Keluar</button>
     </main>
+  )
+
+  const admin = anggota.role === 'admin'
+  const utama = [['dashboard', 'Beranda'], ['checklist', 'Tugas'],
+    ['tamu', 'Tamu'], ['lainnya', 'Lainnya']]
+  const lain = [['acara', 'Susunan Acara'],
+    ...(admin ? [['anggaran', 'Anggaran'], ['vendor', 'Vendor'], ['anggota', 'Anggota']] : [])]
+  const aktif = utama.some(([id]) => id === halaman) ? halaman : 'lainnya'
+
+  return (
+    <>
+      {latar}
+      <main>
+        <h1>Wedding Planner</h1>
+        <p>Halo, {anggota.nama} ({anggota.role})</p>
+        {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
+        {halaman === 'checklist' && <Checklist role={anggota.role} />}
+        {halaman === 'tamu' && <Tamu role={anggota.role} />}
+        {halaman === 'acara' && <Acara role={anggota.role} />}
+        {halaman === 'anggaran' && admin && <Anggaran />}
+        {halaman === 'vendor' && admin && <Vendor />}
+        {halaman === 'anggota' && admin && <Anggota emailSaya={email} />}
+        {halaman === 'lainnya' && (
+          <div className="menu-lain">
+            {lain.map(([id, label]) => (
+              <button key={id} onClick={() => setHalaman(id)}>{label}</button>
+            ))}
+            <button onClick={keluar}>Keluar</button>
+          </div>
+        )}
+      </main>
+      <nav className="nav-bawah">
+        {utama.map(([id, label]) => (
+          <button key={id} className={aktif === id ? 'aktif' : ''}
+            onClick={() => setHalaman(id)}>{label}</button>
+        ))}
+      </nav>
+    </>
   )
 }

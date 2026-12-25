@@ -35,28 +35,32 @@ export default function Dashboard({ role }) {
   if (data.error) return <p>Gagal memuat: {data.error}</p>
 
   const { wedding, tasks, guests, budget } = data
+  const selesai = tasks.filter((t) => t.selesai).length
+  const persen = tasks.length ? Math.round((selesai / tasks.length) * 100) : 0
+
   return (
     <section className="dashboard">
-      <div className="kartu">
-        <h2>{wedding?.nama_pasangan || 'Pernikahan Kami'}</h2>
-        <p className="besar">{hitungMundur(wedding?.tanggal)}</p>
-        <p>{wedding?.lokasi}</p>
+      <div className="hero lebar">
+        <div className="nama">{wedding?.nama_pasangan || 'Pernikahan Kami'}</div>
+        <div className="angka">{hitungMundur(wedding?.tanggal)}</div>
+        <div>{wedding?.lokasi}</div>
       </div>
-      <div className="kartu">
-        <h2>Checklist</h2>
-        <p className="besar">{tasks.filter((t) => t.selesai).length}/{tasks.length}</p>
-        <p>tugas selesai</p>
+      <div className="kartu lebar">
+        <h2>Persiapan</h2>
+        <p className="besar">{persen}%</p>
+        <div className="progres"><div style={{ width: `${persen}%` }} /></div>
+        <p>{selesai} dari {tasks.length} tugas selesai</p>
       </div>
       <div className="kartu">
         <h2>Tamu</h2>
         <p className="besar">{total(guests, 'jumlah')}</p>
-        <p>orang dari {guests.length} undangan</p>
+        <p>orang</p>
       </div>
       {role === 'admin' && (
         <div className="kartu">
-          <h2>Anggaran</h2>
+          <h2>Terpakai</h2>
           <p className="besar">{rupiah(total(budget, 'realisasi'))}</p>
-          <p>terpakai dari {rupiah(total(budget, 'rencana'))}</p>
+          <p>dari {rupiah(total(budget, 'rencana'))}</p>
         </div>
       )}
     </section>
