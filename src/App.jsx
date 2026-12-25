@@ -5,6 +5,7 @@ import Checklist from './Checklist'
 import Tamu from './Tamu'
 import Anggaran from './Anggaran'
 import Vendor from './Vendor'
+import Acara from './Acara'
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -50,12 +51,14 @@ export default function App() {
             <button onClick={() => setHalaman('dashboard')}>Dashboard</button>
             <button onClick={() => setHalaman('checklist')}>Checklist</button>
             <button onClick={() => setHalaman('tamu')}>Tamu</button>
+            <button onClick={() => setHalaman('acara')}>Acara</button>
             {admin && <button onClick={() => setHalaman('anggaran')}>Anggaran</button>}
             {admin && <button onClick={() => setHalaman('vendor')}>Vendor</button>}
           </nav>
           {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
           {halaman === 'checklist' && <Checklist role={anggota.role} />}
           {halaman === 'tamu' && <Tamu role={anggota.role} />}
+          {halaman === 'acara' && <Acara role={anggota.role} />}
           {halaman === 'anggaran' && admin && <Anggaran />}
           {halaman === 'vendor' && admin && <Vendor />}
         </>
