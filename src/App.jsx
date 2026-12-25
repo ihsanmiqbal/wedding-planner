@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import Dashboard from './Dashboard'
 import Checklist from './Checklist'
+import Tamu from './Tamu'
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -44,10 +45,11 @@ export default function App() {
           <nav>
             <button onClick={() => setHalaman('dashboard')}>Dashboard</button>
             <button onClick={() => setHalaman('checklist')}>Checklist</button>
+            <button onClick={() => setHalaman('tamu')}>Tamu</button>
           </nav>
-          {halaman === 'dashboard'
-            ? <Dashboard role={anggota.role} />
-            : <Checklist role={anggota.role} />}
+          {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
+          {halaman === 'checklist' && <Checklist role={anggota.role} />}
+          {halaman === 'tamu' && <Tamu role={anggota.role} />}
         </>
       ) : <p>{email} belum terdaftar.</p>}
       <button onClick={keluar}>Keluar</button>

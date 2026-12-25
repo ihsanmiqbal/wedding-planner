@@ -7,3 +7,5 @@ button { font-size: 1rem; padding: 12px 20px; cursor: pointer; }
 .kartu { border: 1px solid #8886; border-radius: 12px; padding: 12px; }
 .kartu h2 { font-size: 1rem; margin: 0; }
 .kartu .besar { font-size: 1.5rem; font-weight: bold; margin: 8px 0; }
+
+select { font-size: 16px; padding: 8px; }
