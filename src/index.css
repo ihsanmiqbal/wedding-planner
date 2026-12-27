@@ -189,6 +189,18 @@ input[type='checkbox'] {
   width: 100%;
 }
 
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.filter-bar input,
+.filter-bar select {
+  width: 100%;
+}
+
 .baris {
   display: flex;
   flex-wrap: wrap;
@@ -210,6 +222,11 @@ input[type='checkbox'] {
 
 .baris small {
   overflow-wrap: anywhere;
+}
+
+.data-kosong {
+  color: #68766c;
+  padding: 16px;
 }
 
 .notifikasi {
@@ -285,6 +302,10 @@ input[type='checkbox'] {
 
   .hero .angka {
     font-size: 36px;
+  }
+
+  .filter-bar {
+    grid-template-columns: 1fr;
   }
 
   .baris {

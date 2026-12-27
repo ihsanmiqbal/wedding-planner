@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-const kosong = { email: '', nama: '', role: 'keluarga' }
+const kosong = {
+  email: '',
+  nama: '',
+  role: 'keluarga',
+}
+
 const peran = ['admin', 'keluarga', 'lihat']
 
 export default function Anggota({ emailSaya }) {
@@ -11,6 +16,8 @@ export default function Anggota({ emailSaya }) {
   const [jenisPesan, setJenisPesan] = useState('')
   const [versi, setVersi] = useState(0)
   const [editEmail, setEditEmail] = useState(null)
+  const [cari, setCari] = useState('')
+  const [filterPeran, setFilterPeran] = useState('semua')
 
   useEffect(() => {
     supabase
@@ -22,7 +29,7 @@ export default function Anggota({ emailSaya }) {
           setPesan(error.message)
           setJenisPesan('gagal')
         } else {
-          setDaftar(data)
+          setDaftar(data || [])
         }
       })
   }, [versi])
@@ -53,7 +60,10 @@ export default function Anggota({ emailSaya }) {
 
     if (editEmail) {
       const ok = await jalankan(
-        supabase.from('members').update(data).eq('email', editEmail),
+        supabase
+          .from('members')
+          .update(data)
+          .eq('email', editEmail),
         'Data anggota berhasil diperbarui.',
       )
 
@@ -61,6 +71,7 @@ export default function Anggota({ emailSaya }) {
         setBaru(kosong)
         setEditEmail(null)
       }
+
       return
     }
 
@@ -69,7 +80,9 @@ export default function Anggota({ emailSaya }) {
       'Anggota berhasil ditambahkan.',
     )
 
-    if (ok) setBaru(kosong)
+    if (ok) {
+      setBaru(kosong)
+    }
   }
 
   const mulaiEdit = (anggota) => {
@@ -92,36 +105,65 @@ export default function Anggota({ emailSaya }) {
   }
 
   const isi = (kolom) => (e) => {
-    setBaru({ ...baru, [kolom]: e.target.value })
+    setBaru({
+      ...baru,
+      [kolom]: e.target.value,
+    })
   }
 
   const ubahPeran = async (anggota, role) => {
-    if (!window.confirm(`Ubah peran ${anggota.nama} menjadi ${role}?`)) {
+    if (
+      !window.confirm(
+        `Ubah peran ${anggota.nama} menjadi ${role}?`,
+      )
+    ) {
       return
     }
 
     await jalankan(
-      supabase.from('members').update({ role }).eq('email', anggota.email),
+      supabase
+        .from('members')
+        .update({ role })
+        .eq('email', anggota.email),
       'Peran anggota berhasil diperbarui.',
     )
   }
 
   const hapus = async (anggota) => {
-    if (!window.confirm(`Hapus ${anggota.nama}?`)) return
+    if (!window.confirm(`Hapus ${anggota.nama}?`)) {
+      return
+    }
 
     const ok = await jalankan(
-      supabase.from('members').delete().eq('email', anggota.email),
+      supabase
+        .from('members')
+        .delete()
+        .eq('email', anggota.email),
       'Anggota berhasil dihapus.',
     )
 
-    if (ok && anggota.email === editEmail) batalEdit()
+    if (ok && anggota.email === editEmail) {
+      batalEdit()
+    }
   }
 
-  const pilihan = peran.map((p) => (
-    <option key={p} value={p}>
-      {p}
-    </option>
-  ))
+  const kata = cari.toLowerCase().trim()
+
+  const hasilPencarian = daftar.filter((anggota) => {
+    const cocokKata =
+      !kata ||
+      [anggota.nama, anggota.email, anggota.role]
+        .filter(Boolean)
+        .some((nilai) =>
+          String(nilai).toLowerCase().includes(kata),
+        )
+
+    const cocokPeran =
+      filterPeran === 'semua' ||
+      anggota.role === filterPeran
+
+    return cocokKata && cocokPeran
+  })
 
   return (
     <section>
@@ -132,6 +174,30 @@ export default function Anggota({ emailSaya }) {
           {jenisPesan === 'gagal' ? `Gagal: ${pesan}` : pesan}
         </p>
       )}
+
+      <div className="filter-bar">
+        <input
+          type="search"
+          placeholder="Cari nama atau email..."
+          aria-label="Cari anggota"
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+        />
+
+        <select
+          aria-label="Filter peran anggota"
+          value={filterPeran}
+          onChange={(e) => setFilterPeran(e.target.value)}
+        >
+          <option value="semua">Semua Peran</option>
+
+          {peran.map((nilai) => (
+            <option key={nilai} value={nilai}>
+              {nilai}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <form className="isian" onSubmit={simpan}>
         <input
@@ -155,7 +221,11 @@ export default function Anggota({ emailSaya }) {
           value={baru.role}
           onChange={isi('role')}
         >
-          {pilihan}
+          {peran.map((nilai) => (
+            <option key={nilai} value={nilai}>
+              {nilai}
+            </option>
+          ))}
         </select>
 
         <button type="submit">
@@ -169,36 +239,48 @@ export default function Anggota({ emailSaya }) {
         )}
       </form>
 
-      {daftar.map((a) => {
-        const saya = a.email === emailSaya
+      {hasilPencarian.map((anggota) => {
+        const saya = anggota.email === emailSaya
 
         return (
-          <div className="baris" key={a.email}>
+          <div className="baris" key={anggota.email}>
             <div>
               <strong>
-                {a.nama}
+                {anggota.nama}
                 {saya && ' (Anda)'}
               </strong>
               <br />
-              <small>{a.email}</small>
+              <small>{anggota.email}</small>
             </div>
 
             <select
-              value={a.role}
+              value={anggota.role}
               disabled={saya}
-              onChange={(e) => ubahPeran(a, e.target.value)}
-              aria-label={`Peran ${a.nama}`}
+              onChange={(e) =>
+                ubahPeran(anggota, e.target.value)
+              }
+              aria-label={`Peran ${anggota.nama}`}
             >
-              {pilihan}
+              {peran.map((nilai) => (
+                <option key={nilai} value={nilai}>
+                  {nilai}
+                </option>
+              ))}
             </select>
 
             {!saya && (
               <>
-                <button type="button" onClick={() => mulaiEdit(a)}>
+                <button
+                  type="button"
+                  onClick={() => mulaiEdit(anggota)}
+                >
                   Edit
                 </button>
 
-                <button type="button" onClick={() => hapus(a)}>
+                <button
+                  type="button"
+                  onClick={() => hapus(anggota)}
+                >
                   Hapus
                 </button>
               </>
@@ -206,6 +288,14 @@ export default function Anggota({ emailSaya }) {
           </div>
         )
       })}
+
+      {hasilPencarian.length === 0 && (
+        <p className="data-kosong">
+          {cari || filterPeran !== 'semua'
+            ? 'Anggota tidak ditemukan.'
+            : 'Belum ada data anggota.'}
+        </p>
+      )}
     </section>
   )
 }
