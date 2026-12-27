@@ -8,20 +8,36 @@ export default function Anggota({ emailSaya }) {
   const [daftar, setDaftar] = useState([])
   const [baru, setBaru] = useState(kosong)
   const [pesan, setPesan] = useState('')
+  const [jenisPesan, setJenisPesan] = useState('')
   const [versi, setVersi] = useState(0)
   const [editEmail, setEditEmail] = useState(null)
 
   useEffect(() => {
-    supabase.from('members').select('email, nama, role').order('nama')
+    supabase
+      .from('members')
+      .select('email, nama, role')
+      .order('nama')
       .then(({ data, error }) => {
-        if (error) setPesan(error.message)
-        else setDaftar(data)
+        if (error) {
+          setPesan(error.message)
+          setJenisPesan('gagal')
+        } else {
+          setDaftar(data)
+        }
       })
   }, [versi])
 
-  const jalankan = async (query) => {
+  const jalankan = async (query, pesanBerhasil) => {
     const { error } = await query
-    setPesan(error ? error.message : '')
+
+    if (error) {
+      setPesan(error.message)
+      setJenisPesan('gagal')
+    } else {
+      setPesan(pesanBerhasil)
+      setJenisPesan('berhasil')
+    }
+
     setVersi((v) => v + 1)
     return !error
   }
@@ -37,9 +53,8 @@ export default function Anggota({ emailSaya }) {
 
     if (editEmail) {
       const ok = await jalankan(
-        supabase.from('members')
-          .update(data)
-          .eq('email', editEmail),
+        supabase.from('members').update(data).eq('email', editEmail),
+        'Data anggota berhasil diperbarui.',
       )
 
       if (ok) {
@@ -51,6 +66,7 @@ export default function Anggota({ emailSaya }) {
 
     const ok = await jalankan(
       supabase.from('members').insert(data),
+      'Anggota berhasil ditambahkan.',
     )
 
     if (ok) setBaru(kosong)
@@ -64,16 +80,41 @@ export default function Anggota({ emailSaya }) {
       role: anggota.role || 'keluarga',
     })
     setPesan('')
+    setJenisPesan('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const batalEdit = () => {
     setEditEmail(null)
     setBaru(kosong)
     setPesan('')
+    setJenisPesan('')
   }
 
   const isi = (kolom) => (e) => {
     setBaru({ ...baru, [kolom]: e.target.value })
+  }
+
+  const ubahPeran = async (anggota, role) => {
+    if (!window.confirm(`Ubah peran ${anggota.nama} menjadi ${role}?`)) {
+      return
+    }
+
+    await jalankan(
+      supabase.from('members').update({ role }).eq('email', anggota.email),
+      'Peran anggota berhasil diperbarui.',
+    )
+  }
+
+  const hapus = async (anggota) => {
+    if (!window.confirm(`Hapus ${anggota.nama}?`)) return
+
+    const ok = await jalankan(
+      supabase.from('members').delete().eq('email', anggota.email),
+      'Anggota berhasil dihapus.',
+    )
+
+    if (ok && anggota.email === editEmail) batalEdit()
   }
 
   const pilihan = peran.map((p) => (
@@ -84,9 +125,13 @@ export default function Anggota({ emailSaya }) {
 
   return (
     <section>
-      <h2>Anggota</h2>
+      <h2>{editEmail ? 'Edit Anggota' : 'Anggota'}</h2>
 
-      {pesan && <p>Gagal: {pesan}</p>}
+      {pesan && (
+        <p className={`notifikasi ${jenisPesan}`}>
+          {jenisPesan === 'gagal' ? `Gagal: ${pesan}` : pesan}
+        </p>
+      )}
 
       <form className="isian" onSubmit={simpan}>
         <input
@@ -94,6 +139,7 @@ export default function Anggota({ emailSaya }) {
           placeholder="Email Google"
           value={baru.email}
           onChange={isi('email')}
+          disabled={!!editEmail}
           required
         />
 
@@ -140,17 +186,8 @@ export default function Anggota({ emailSaya }) {
             <select
               value={a.role}
               disabled={saya}
-              onChange={(e) => {
-                const role = e.target.value
-
-                if (window.confirm(`Ubah peran ${a.nama} menjadi ${role}?`)) {
-                  jalankan(
-                    supabase.from('members')
-                      .update({ role })
-                      .eq('email', a.email),
-                  )
-                }
-              }}
+              onChange={(e) => ubahPeran(a, e.target.value)}
+              aria-label={`Peran ${a.nama}`}
             >
               {pilihan}
             </select>
@@ -161,17 +198,7 @@ export default function Anggota({ emailSaya }) {
                   Edit
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    window.confirm(`Hapus ${a.nama}?`) &&
-                    jalankan(
-                      supabase.from('members')
-                        .delete()
-                        .eq('email', a.email),
-                    )
-                  }
-                >
+                <button type="button" onClick={() => hapus(a)}>
                   Hapus
                 </button>
               </>

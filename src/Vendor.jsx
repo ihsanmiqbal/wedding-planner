@@ -9,20 +9,37 @@ export default function Vendor() {
   const [daftar, setDaftar] = useState([])
   const [baru, setBaru] = useState(kosong)
   const [pesan, setPesan] = useState('')
+  const [jenisPesan, setJenisPesan] = useState('')
   const [versi, setVersi] = useState(0)
   const [editId, setEditId] = useState(null)
 
   useEffect(() => {
-    supabase.from('vendors').select('*').order('jenis').order('nama')
+    supabase
+      .from('vendors')
+      .select('*')
+      .order('jenis')
+      .order('nama')
       .then(({ data, error }) => {
-        if (error) setPesan(error.message)
-        else setDaftar(data)
+        if (error) {
+          setPesan(error.message)
+          setJenisPesan('gagal')
+        } else {
+          setDaftar(data)
+        }
       })
   }, [versi])
 
-  const jalankan = async (query) => {
+  const jalankan = async (query, pesanBerhasil) => {
     const { error } = await query
-    setPesan(error ? error.message : '')
+
+    if (error) {
+      setPesan(error.message)
+      setJenisPesan('gagal')
+    } else {
+      setPesan(pesanBerhasil)
+      setJenisPesan('berhasil')
+    }
+
     setVersi((v) => v + 1)
     return !error
   }
@@ -41,6 +58,7 @@ export default function Vendor() {
     if (editId) {
       const ok = await jalankan(
         supabase.from('vendors').update(data).eq('id', editId),
+        'Data vendor berhasil diperbarui.',
       )
 
       if (ok) {
@@ -52,6 +70,7 @@ export default function Vendor() {
 
     const ok = await jalankan(
       supabase.from('vendors').insert(data),
+      'Vendor berhasil ditambahkan.',
     )
 
     if (ok) setBaru(kosong)
@@ -67,12 +86,15 @@ export default function Vendor() {
       status: vendor.status || 'survei',
     })
     setPesan('')
+    setJenisPesan('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const batalEdit = () => {
     setEditId(null)
     setBaru(kosong)
     setPesan('')
+    setJenisPesan('')
   }
 
   const isi = (kolom) => (e) => {
@@ -86,17 +108,31 @@ export default function Vendor() {
     }
 
     await jalankan(
-      supabase.from('vendors')
-        .update({ status: nilai })
-        .eq('id', vendor.id),
+      supabase.from('vendors').update({ status: nilai }).eq('id', vendor.id),
+      'Status vendor berhasil diperbarui.',
     )
+  }
+
+  const hapus = async (vendor) => {
+    if (!window.confirm(`Hapus "${vendor.nama}"?`)) return
+
+    const ok = await jalankan(
+      supabase.from('vendors').delete().eq('id', vendor.id),
+      'Vendor berhasil dihapus.',
+    )
+
+    if (ok && vendor.id === editId) batalEdit()
   }
 
   return (
     <section>
-      <h2>Vendor</h2>
+      <h2>{editId ? 'Edit Vendor' : 'Vendor'}</h2>
 
-      {pesan && <p>Gagal: {pesan}</p>}
+      {pesan && (
+        <p className={`notifikasi ${jenisPesan}`}>
+          {jenisPesan === 'gagal' ? `Gagal: ${pesan}` : pesan}
+        </p>
+      )}
 
       <form className="isian" onSubmit={simpan}>
         <input
@@ -166,6 +202,7 @@ export default function Vendor() {
           <select
             value={v.status || 'survei'}
             onChange={(e) => ubahStatus(v, e.target.value)}
+            aria-label={`Status ${v.nama}`}
           >
             {Object.entries(status).map(([nilai, label]) => (
               <option key={nilai} value={nilai}>
@@ -178,15 +215,7 @@ export default function Vendor() {
             Edit
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              window.confirm(`Hapus "${v.nama}"?`) &&
-              jalankan(
-                supabase.from('vendors').delete().eq('id', v.id),
-              )
-            }
-          >
+          <button type="button" onClick={() => hapus(v)}>
             Hapus
           </button>
         </div>

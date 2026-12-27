@@ -1,57 +1,307 @@
-:root { color-scheme: light; font-family: system-ui, sans-serif; color: #1F2A21; }
-* { box-sizing: border-box; }
-body { margin: 0; background: #F3F6F0; }
-main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto;
-  padding: 24px 18px 110px; text-align: center; }
-h1 { font-size: 26px; margin: 0 0 4px; }
-
-.kelopak { position: fixed; bottom: -60px; z-index: 0; pointer-events: none;
-  border-radius: 50% 0 50% 50%; opacity: .35; animation: naik linear infinite; }
-@keyframes naik {
-  from { transform: translateY(0) rotate(0); }
-  to { transform: translateY(-110vh) rotate(360deg); }
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #1f2a21;
 }
-@media (prefers-reduced-motion: reduce) { .kelopak { display: none; } }
 
-button, input, select { font: inherit; font-size: 16px; min-height: 44px;
-  border-radius: 12px; border: 1px solid #C9D5C4; padding: 8px 14px;
-  background: #fff; color: inherit; }
-button { cursor: pointer; background: #E3EADF; color: #2F4A36; border: 0;
-  font-weight: 700; transition: transform .15s; }
-button:active { transform: scale(.96); }
-input[type="checkbox"] { width: 24px; height: 24px; min-height: 0; accent-color: #4F6B52; }
-.isian button { background: #2F4A36; color: #fff; }
+* {
+  box-sizing: border-box;
+}
 
-.hero { background: linear-gradient(135deg, #2F4A36, #5C7F60); color: #fff;
-  border-radius: 28px; padding: 26px; text-align: left; }
-.hero .nama { font-family: Georgia, serif; font-size: 20px; }
-.hero .angka { font-size: 44px; font-weight: 800; margin: 6px 0; }
+body {
+  margin: 0;
+  background: #f3f6f0;
+}
 
-.dashboard { display: grid; gap: 12px; margin: 16px 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: left; }
-.lebar { grid-column: 1 / -1; }
-.kartu, .baris, .isian { background: #fff; border-radius: 20px; padding: 16px;
-  box-shadow: 0 6px 20px rgba(48, 72, 52, .08); }
-.kartu h2 { font-size: 13px; font-weight: 400; color: #56655A; margin: 0; }
-.kartu .besar { font-size: 22px; font-weight: 700; margin: 6px 0; overflow-wrap: anywhere; }
-.kartu p { margin: 0; }
-.progres { height: 10px; border-radius: 5px; background: #E3EADF; margin: 10px 0; }
-.progres div { height: 100%; border-radius: 5px; background: #4F6B52; transition: width .3s; }
+main {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px 18px 110px;
+  text-align: center;
+}
 
-.isian { display: grid; gap: 8px; margin-bottom: 16px; }
-.isian input, .isian select { width: 100%; }
-.baris { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  text-align: left; margin-bottom: 10px; }
-.baris div { flex: 1; min-width: 150px; }
-.baris input[type="number"] { max-width: 100%; }
+h1 {
+  font-size: 26px;
+  margin: 0 0 4px;
+}
 
-.menu-lain { display: grid; gap: 10px; margin: 16px 0; }
+h2 {
+  margin-top: 8px;
+}
 
-.nav-bawah { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2;
-  max-width: 640px; margin: 0 auto; display: grid;
-  grid-template-columns: repeat(4, 1fr); gap: 6px; background: #fff;
-  border-radius: 24px 24px 0 0; box-shadow: 0 -6px 20px rgba(48, 72, 52, .1);
-  padding: 10px 12px calc(14px + env(safe-area-inset-bottom)); }
-.nav-bawah button { background: #fff; color: #56655A; font-size: 13px;
-  border-radius: 22px; padding: 4px; }
-.nav-bawah button.aktif { background: #2F4A36; color: #fff; }
+button,
+input,
+select {
+  font: inherit;
+  font-size: 16px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid #c9d5c4;
+  padding: 8px 14px;
+  background: #fff;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: #e3eadf;
+  color: #2f4a36;
+  border: 0;
+  font-weight: 700;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+button:hover {
+  opacity: 0.88;
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  accent-color: #4f6b52;
+}
+
+.isian button {
+  background: #2f4a36;
+  color: #fff;
+}
+
+.kelopak {
+  position: fixed;
+  bottom: -60px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50% 0 50% 50%;
+  opacity: 0.35;
+  animation: naik linear infinite;
+}
+
+@keyframes naik {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+
+  to {
+    transform: translateY(-110vh) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kelopak {
+    display: none;
+  }
+}
+
+.hero {
+  background: linear-gradient(135deg, #2f4a36, #5c7f60);
+  color: #fff;
+  border-radius: 28px;
+  padding: 26px;
+  text-align: left;
+}
+
+.hero .nama {
+  font-family: Georgia, serif;
+  font-size: 20px;
+}
+
+.hero .angka {
+  font-size: 44px;
+  font-weight: 800;
+  margin: 6px 0;
+}
+
+.dashboard {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: left;
+}
+
+.lebar {
+  grid-column: 1 / -1;
+}
+
+.kartu,
+.baris,
+.isian {
+  background: #fff;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 6px 20px rgba(48, 72, 52, 0.08);
+}
+
+.kartu h2 {
+  font-size: 13px;
+  font-weight: 400;
+  color: #56655a;
+  margin: 0;
+}
+
+.kartu .besar {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.kartu p {
+  margin: 0;
+}
+
+.progres {
+  height: 10px;
+  border-radius: 5px;
+  background: #e3eadf;
+  margin: 10px 0;
+}
+
+.progres div {
+  height: 100%;
+  border-radius: 5px;
+  background: #4f6b52;
+  transition: width 0.3s;
+}
+
+.isian {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.isian input,
+.isian select {
+  width: 100%;
+}
+
+.baris {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  margin-bottom: 10px;
+}
+
+.baris > div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.baris > button,
+.baris > select {
+  flex: 0 0 auto;
+}
+
+.baris small {
+  overflow-wrap: anywhere;
+}
+
+.notifikasi {
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 14px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.notifikasi.berhasil {
+  background: #e1f1df;
+  color: #285d32;
+}
+
+.notifikasi.gagal {
+  background: #fbe4e1;
+  color: #8a3028;
+}
+
+.menu-lain {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.nav-bawah {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -6px 20px rgba(48, 72, 52, 0.1);
+  padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+}
+
+.nav-bawah button {
+  background: #fff;
+  color: #56655a;
+  font-size: 13px;
+  border-radius: 22px;
+  padding: 4px;
+}
+
+.nav-bawah button.aktif {
+  background: #2f4a36;
+  color: #fff;
+}
+
+@media (max-width: 520px) {
+  main {
+    padding: 18px 12px 110px;
+  }
+
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+
+  .lebar {
+    grid-column: auto;
+  }
+
+  .hero {
+    padding: 22px 18px;
+  }
+
+  .hero .angka {
+    font-size: 36px;
+  }
+
+  .baris {
+    align-items: stretch;
+  }
+
+  .baris > div {
+    flex-basis: 100%;
+  }
+
+  .baris > button,
+  .baris > select {
+    flex: 1 1 calc(50% - 5px);
+    width: 100%;
+  }
+
+  .baris > select {
+    min-width: 0;
+  }
+}
