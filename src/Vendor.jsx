@@ -23,7 +23,7 @@ const formatNominal = (nilai) => {
     return ''
   }
 
-  return Number(angka).toLocaleString('id-ID')
+  return angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
 const nominalMenjadiAngka = (nilai) => {
@@ -80,6 +80,7 @@ export default function Vendor() {
 
     tampilkanPesan(pesanBerhasil, 'berhasil')
     setVersi((nilai) => nilai + 1)
+
     return true
   }
 
@@ -182,7 +183,9 @@ export default function Vendor() {
   }
 
   const hapus = async (vendor) => {
-    const yakin = window.confirm(`Hapus vendor "${vendor.nama}"?`)
+    const yakin = window.confirm(
+      `Hapus vendor "${vendor.nama}"?`,
+    )
 
     if (!yakin) {
       return
@@ -211,6 +214,7 @@ export default function Vendor() {
         vendor.jenis,
         vendor.kontak,
         vendor.status,
+        formatRupiah(vendor.harga),
       ]
         .filter(Boolean)
         .some((nilai) =>
@@ -227,12 +231,14 @@ export default function Vendor() {
   })
 
   return (
-    <section>
+    <section className="vendor-page">
       <h2>{editId ? 'Edit Vendor' : 'Vendor'}</h2>
 
       {pesan && (
         <p className={`notifikasi ${jenisPesan}`}>
-          {jenisPesan === 'gagal' ? `Gagal: ${pesan}` : pesan}
+          {jenisPesan === 'gagal'
+            ? `Gagal: ${pesan}`
+            : pesan}
         </p>
       )}
 
@@ -252,11 +258,13 @@ export default function Vendor() {
         >
           <option value="semua">Semua Status</option>
 
-          {Object.entries(daftarStatus).map(([nilai, label]) => (
-            <option key={nilai} value={nilai}>
-              {label}
-            </option>
-          ))}
+          {Object.entries(daftarStatus).map(
+            ([nilai, label]) => (
+              <option key={nilai} value={nilai}>
+                {label}
+              </option>
+            ),
+          )}
         </select>
       </div>
 
@@ -265,7 +273,9 @@ export default function Vendor() {
           type="text"
           placeholder="Nama vendor"
           value={form.nama}
-          onChange={(e) => ubahForm('nama', e.target.value)}
+          onChange={(e) =>
+            ubahForm('nama', e.target.value)
+          }
           required
         />
 
@@ -273,14 +283,18 @@ export default function Vendor() {
           type="text"
           placeholder="Jenis vendor"
           value={form.jenis}
-          onChange={(e) => ubahForm('jenis', e.target.value)}
+          onChange={(e) =>
+            ubahForm('jenis', e.target.value)
+          }
         />
 
         <input
           type="text"
-          placeholder="Kontak"
+          placeholder="Kontak vendor"
           value={form.kontak}
-          onChange={(e) => ubahForm('kontak', e.target.value)}
+          onChange={(e) =>
+            ubahForm('kontak', e.target.value)
+          }
         />
 
         <input
@@ -292,79 +306,129 @@ export default function Vendor() {
         />
 
         <select
-          aria-label="Status vendor"
           value={form.status}
-          onChange={(e) => ubahForm('status', e.target.value)}
+          onChange={(e) =>
+            ubahForm('status', e.target.value)
+          }
         >
-          {Object.entries(daftarStatus).map(([nilai, label]) => (
-            <option key={nilai} value={nilai}>
-              {label}
-            </option>
-          ))}
-        </select>
-
-        <button type="submit">
-          {editId ? 'Simpan Perubahan' : 'Tambah Vendor'}
-        </button>
-
-        {editId && (
-          <button type="button" onClick={batalEdit}>
-            Batal
-          </button>
-        )}
-      </form>
-
-      {hasilPencarian.map((vendor) => (
-        <div className="baris" key={vendor.id}>
-          <div>
-            <strong>{vendor.nama}</strong>
-            <br />
-
-            <small>
-              {vendor.jenis || 'Jenis belum diisi'}
-              {vendor.kontak ? ` · ${vendor.kontak}` : ''}
-            </small>
-
-            <br />
-
-            <small>{formatRupiah(vendor.harga)}</small>
-          </div>
-
-          <select
-            aria-label={`Status ${vendor.nama}`}
-            value={vendor.status || 'survei'}
-            onChange={(e) => ubahStatus(vendor, e.target.value)}
-          >
-            {Object.entries(daftarStatus).map(([nilai, label]) => (
+          {Object.entries(daftarStatus).map(
+            ([nilai, label]) => (
               <option key={nilai} value={nilai}>
                 {label}
               </option>
-            ))}
-          </select>
+            ),
+          )}
+        </select>
 
-          <button
-            type="button"
-            onClick={() => mulaiEdit(vendor)}
-          >
-            Edit
+        <div className="tombol-form">
+          <button type="submit">
+            {editId
+              ? 'Simpan Perubahan'
+              : 'Tambah Vendor'}
           </button>
 
-          <button
-            type="button"
-            onClick={() => hapus(vendor)}
-          >
-            Hapus
-          </button>
+          {editId && (
+            <button
+              type="button"
+              onClick={batalEdit}
+            >
+              Batal
+            </button>
+          )}
         </div>
-      ))}
+      </form>
 
-      {hasilPencarian.length === 0 && (
-        <p className="data-kosong">
-          {cari || filterStatus !== 'semua'
-            ? 'Vendor tidak ditemukan.'
-            : 'Belum ada data vendor.'}
-        </p>
-      )}
+      <div className="ringkasan-vendor">
+        Menampilkan {hasilPencarian.length} dari{' '}
+        {daftar.length} vendor
+      </div>
+
+      <div className="tabel-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Nama Vendor</th>
+              <th>Jenis</th>
+              <th>Kontak</th>
+              <th>Harga</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {hasilPencarian.length === 0 ? (
+              <tr>
+                <td
+                  colSpan="7"
+                  className="data-kosong"
+                >
+                  Belum ada data vendor.
+                </td>
+              </tr>
+            ) : (
+              hasilPencarian.map((vendor, index) => (
+                <tr key={vendor.id}>
+                  <td>{index + 1}</td>
+
+                  <td>{vendor.nama}</td>
+
+                  <td>{vendor.jenis || '-'}</td>
+
+                  <td>{vendor.kontak || '-'}</td>
+
+                  <td>{formatRupiah(vendor.harga)}</td>
+
+                  <td>
+                    <select
+                      value={vendor.status || 'survei'}
+                      onChange={(e) =>
+                        ubahStatus(
+                          vendor,
+                          e.target.value,
+                        )
+                      }
+                      aria-label={`Status ${vendor.nama}`}
+                    >
+                      {Object.entries(daftarStatus).map(
+                        ([nilai, label]) => (
+                          <option
+                            key={nilai}
+                            value={nilai}
+                          >
+                            {label}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </td>
+
+                  <td>
+                    <div className="aksi-vendor">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          mulaiEdit(vendor)
+                        }
+                      >
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => hapus(vendor)}
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
