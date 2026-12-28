@@ -21,10 +21,32 @@ const latar = kelopak.map(([kiri, ukuran, warna, tunda, durasi]) => (
       animationDelay: `-${tunda}s`, animationDuration: `${durasi}s` }} />
 ))
 
+const semuaHalaman = ['dashboard', 'checklist', 'tamu', 'lainnya', 'acara',
+  'anggaran', 'vendor', 'anggota']
+
+// Halaman aktif disimpan di alamat (#tamu), jadi tetap sama saat dimuat ulang.
+function bacaHalaman() {
+  const nama = window.location.hash.slice(1)
+  return semuaHalaman.includes(nama) ? nama : 'dashboard'
+}
+
 export default function App() {
   const [session, setSession] = useState(null)
   const [anggota, setAnggota] = useState(undefined)
-  const [halaman, setHalaman] = useState('dashboard')
+  const [tujuan, setTujuan] = useState(bacaHalaman)
+
+  useEffect(() => {
+    const ubah = () => {
+      setTujuan(bacaHalaman())
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', ubah)
+    return () => window.removeEventListener('hashchange', ubah)
+  }, [])
+
+  const setHalaman = (nama) => {
+    window.location.hash = nama
+  }
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
@@ -68,6 +90,8 @@ export default function App() {
     ['tamu', 'Tamu'], ['lainnya', 'Lainnya']]
   const lain = [['acara', 'Susunan Acara'],
     ...(admin ? [['anggaran', 'Anggaran'], ['vendor', 'Vendor'], ['anggota', 'Anggota']] : [])]
+  const khususAdmin = ['anggaran', 'vendor', 'anggota']
+  const halaman = !admin && khususAdmin.includes(tujuan) ? 'dashboard' : tujuan
   const aktif = utama.some(([id]) => id === halaman) ? halaman : 'lainnya'
 
   return (
