@@ -7,6 +7,7 @@ import Anggaran from './Anggaran'
 import Vendor from './Vendor'
 import Acara from './Acara'
 import Anggota from './Anggota'
+import Profil from './Profil'
 
 const kelopak = [
   [5, 28, '#8FAF8F', 1, 13], [20, 18, '#E7B8B0', 6, 17],
@@ -22,7 +23,7 @@ const latar = kelopak.map(([kiri, ukuran, warna, tunda, durasi]) => (
 ))
 
 const semuaHalaman = ['dashboard', 'checklist', 'tamu', 'lainnya', 'acara',
-  'anggaran', 'vendor', 'anggota']
+  'anggaran', 'vendor', 'anggota', 'profil']
 
 // Halaman aktif disimpan di alamat (#tamu), jadi tetap sama saat dimuat ulang.
 function bacaHalaman() {
@@ -88,7 +89,7 @@ export default function App() {
   const admin = anggota.role === 'admin'
   const utama = [['dashboard', 'Beranda'], ['checklist', 'Tugas'],
     ['tamu', 'Tamu'], ['lainnya', 'Lainnya']]
-  const lain = [['acara', 'Susunan Acara'],
+  const lain = [['profil', 'Profil Pernikahan'], ['acara', 'Susunan Acara'],
     ...(admin ? [['anggaran', 'Anggaran'], ['vendor', 'Vendor'], ['anggota', 'Anggota']] : [])]
   const khususAdmin = ['anggaran', 'vendor', 'anggota']
   const halaman = !admin && khususAdmin.includes(tujuan) ? 'dashboard' : tujuan
@@ -103,6 +104,7 @@ export default function App() {
         {halaman === 'dashboard' && <Dashboard role={anggota.role} />}
         {halaman === 'checklist' && <Checklist role={anggota.role} />}
         {halaman === 'tamu' && <Tamu role={anggota.role} />}
+        {halaman === 'profil' && <Profil role={anggota.role} />}
         {halaman === 'acara' && <Acara role={anggota.role} />}
         {halaman === 'anggaran' && admin && <Anggaran />}
         {halaman === 'vendor' && admin && <Vendor />}

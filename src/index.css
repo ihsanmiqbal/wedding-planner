@@ -326,3 +326,7 @@ input[type='checkbox'] {
     min-width: 0;
   }
 }
+
+.isian button[type='button'] { background: #e3eadf; color: #2f4a36; }
+.tombol-form { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tombol-form button { flex: 1 1 140px; }

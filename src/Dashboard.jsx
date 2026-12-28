@@ -15,9 +15,6 @@ function hitungMundur(tanggal) {
 
 export default function Dashboard({ role }) {
   const [data, setData] = useState(null)
-  const [form, setForm] = useState(null)
-  const [pesan, setPesan] = useState('')
-  const [versi, setVersi] = useState(0)
 
   useEffect(() => {
     Promise.all([
@@ -32,7 +29,7 @@ export default function Dashboard({ role }) {
       setData(error ? { error: error.message }
         : { wedding: w.data, tasks: t.data, guests: g.data, budget: b.data })
     })
-  }, [role, versi])
+  }, [role])
 
   if (!data) return <p>Memuat dashboard...</p>
   if (data.error) return <p>Gagal memuat: {data.error}</p>
@@ -41,53 +38,18 @@ export default function Dashboard({ role }) {
   const selesai = tasks.filter((t) => t.selesai).length
   const persen = tasks.length ? Math.round((selesai / tasks.length) * 100) : 0
 
-  const bukaForm = () => setForm({
-    nama_pasangan: wedding?.nama_pasangan || '',
-    tanggal: wedding?.tanggal || '',
-    lokasi: wedding?.lokasi || '',
-  })
-
-  const isi = (kolom) => (e) => setForm({ ...form, [kolom]: e.target.value })
-
-  const simpan = async (e) => {
-    e.preventDefault()
-    const { error } = await supabase.from('wedding').upsert({
-      id: wedding?.id ?? 1,
-      nama_pasangan: form.nama_pasangan.trim(),
-      tanggal: form.tanggal || null,
-      lokasi: form.lokasi.trim() || null,
-    })
-    if (error) return setPesan(error.message)
-    setPesan('')
-    setForm(null)
-    setVersi((v) => v + 1)
-  }
+  const nama = [wedding?.nama_pria, wedding?.nama_wanita].filter(Boolean).join(' & ')
 
   return (
     <section className="dashboard">
       <div className="hero lebar">
-        <div className="nama">{wedding?.nama_pasangan || 'Pernikahan Kami'}</div>
+        <div className="nama">{nama || wedding?.nama_pasangan || 'Pernikahan Kami'}</div>
         <div className="angka">{hitungMundur(wedding?.tanggal)}</div>
-        <div>{wedding?.lokasi}</div>
-        {role === 'admin' && !form && (
-          <p><button onClick={bukaForm}>Ubah data</button></p>
-        )}
+        <div>{wedding?.lokasi_resepsi || wedding?.lokasi_akad || wedding?.lokasi}</div>
+        <p><button onClick={() => { window.location.hash = 'profil' }}>
+          Profil pernikahan
+        </button></p>
       </div>
-
-      {form && (
-        <form className="isian lebar" onSubmit={simpan}>
-          <input placeholder="Nama pasangan" value={form.nama_pasangan}
-            onChange={isi('nama_pasangan')} required />
-          <input type="date" aria-label="Tanggal pernikahan" value={form.tanggal}
-            onChange={isi('tanggal')} />
-          <input placeholder="Lokasi" value={form.lokasi} onChange={isi('lokasi')} />
-          <button>Simpan</button>
-          <button type="button" onClick={() => { setForm(null); setPesan('') }}>
-            Batal
-          </button>
-          {pesan && <p>Gagal: {pesan}</p>}
-        </form>
-      )}
 
       <div className="kartu lebar">
         <h2>Persiapan</h2>
