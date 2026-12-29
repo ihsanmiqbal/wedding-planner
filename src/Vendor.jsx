@@ -1,249 +1,172 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { nomorWa } from './tamuData'
 
-const formKosong = {
-  nama: '',
-  jenis: '',
-  kontak: '',
-  harga: '',
-  status: 'survei',
-}
-
-const daftarStatus = {
-  survei: 'Survei',
-  deal: 'Deal',
-  lunas: 'Lunas',
-  batal: 'Batal',
-}
-
+const kosong = { nama: '', jenis: '', kontak: '', telepon: '', alamat: '',
+  harga: '', harga_deal: '', status: 'survei', catatan: '' }
+const daftarStatus = { survei: 'Survei', nego: 'Negosiasi', deal: 'Booked (DP/deal)',
+  lunas: 'Lunas', batal: 'Batal' }
+const kategori = ['Venue', 'Catering', 'Dekorasi', 'Makeup Artist', 'Fotografer',
+  'Videografer', 'Busana', 'Entertainment', 'Undangan', 'Souvenir']
 const pilihanStatus = Object.entries(daftarStatus).map(([nilai, label]) => (
   <option key={nilai} value={nilai}>{label}</option>
 ))
-
-const formatNominal = (nilai) => {
-  const angka = String(nilai ?? '').replace(/\D/g, '')
-  if (!angka) return ''
-  return angka.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-}
-
-const nominalMenjadiAngka = (nilai) =>
-  Number(String(nilai ?? '').replace(/\D/g, '') || 0)
-
-const formatRupiah = (nilai) =>
-  `Rp${Number(nilai || 0).toLocaleString('id-ID')}`
+const angka = (teks) => teks.replace(/\D/g, '')
+const titik = (teks) => (teks === '' ? '' : Number(teks).toLocaleString('id-ID'))
+const rupiah = (n) => (n == null ? '-' : `Rp${Number(n).toLocaleString('id-ID')}`)
+const nilai = (v) => v.harga_deal ?? v.harga ?? Infinity
+const gayaArea = { width: '100%', font: 'inherit', padding: 12,
+  borderRadius: 12, border: '1px solid #c9d5c4' }
 
 export default function Vendor() {
-  const [daftar, setDaftar] = useState([])
-  const [form, setForm] = useState(formKosong)
-  const [pesan, setPesan] = useState('')
-  const [jenisPesan, setJenisPesan] = useState('')
-  const [versi, setVersi] = useState(0)
-  const [editId, setEditId] = useState(null)
+  const [daftar, setDaftar] = useState(null)
+  const [form, setForm] = useState(kosong)
+  const [idEdit, setIdEdit] = useState(null)
   const [cari, setCari] = useState('')
-  const [filterStatus, setFilterStatus] = useState('semua')
+  const [saring, setSaring] = useState('semua')
+  const [jenis, setJenis] = useState('')
+  const [pesan, setPesan] = useState('')
+  const [versi, setVersi] = useState(0)
 
   useEffect(() => {
-    const ambilVendor = async () => {
-      const { data, error } = await supabase
-        .from('vendors')
-        .select('*')
-        .order('jenis')
-        .order('nama')
-
-      if (error) {
-        setPesan(error.message)
-        setJenisPesan('gagal')
-        return
-      }
-
-      setDaftar(data || [])
-    }
-
-    ambilVendor()
+    supabase.from('vendors').select('*').order('jenis').order('nama')
+      .then(({ data, error }) => {
+        if (error) setPesan('Gagal: ' + error.message)
+        else setDaftar(data)
+      })
   }, [versi])
 
-  const tampilkanPesan = (teks, jenis) => {
-    setPesan(teks)
-    setJenisPesan(jenis)
-  }
-
-  const jalankan = async (query, pesanBerhasil) => {
+  const jalankan = async (query, sukses) => {
     const { error } = await query
-
-    if (error) {
-      tampilkanPesan(error.message, 'gagal')
-      return false
-    }
-
-    tampilkanPesan(pesanBerhasil, 'berhasil')
-    setVersi((nilai) => nilai + 1)
-    return true
+    setPesan(error ? 'Gagal: ' + error.message : sukses)
+    setVersi((v) => v + 1)
+    return !error
   }
 
-  const ubahForm = (kolom, nilai) => {
-    setForm((dataLama) => ({ ...dataLama, [kolom]: nilai }))
+  const batal = () => {
+    setIdEdit(null)
+    setForm(kosong)
+    setPesan('')
+  }
+
+  const edit = (v) => {
+    setIdEdit(v.id)
+    setForm(Object.fromEntries(
+      Object.keys(kosong).map((k) => [k, String(v[k] ?? kosong[k])])))
+    setPesan('')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const simpan = async (e) => {
     e.preventDefault()
-
-    const dataVendor = {
-      nama: form.nama.trim(),
-      jenis: form.jenis.trim() || null,
-      kontak: form.kontak.trim() || null,
-      harga: nominalMenjadiAngka(form.harga),
-      status: form.status,
-    }
-
-    if (!dataVendor.nama) {
-      tampilkanPesan('Nama vendor wajib diisi.', 'gagal')
-      return
-    }
-
-    const berhasil = editId
-      ? await jalankan(
-        supabase.from('vendors').update(dataVendor).eq('id', editId),
-        'Data vendor berhasil diperbarui.',
-      )
-      : await jalankan(
-        supabase.from('vendors').insert(dataVendor),
-        'Vendor berhasil ditambahkan.',
-      )
-
-    if (berhasil) {
-      setForm(formKosong)
-      setEditId(null)
+    const isian = Object.fromEntries(
+      Object.entries(form).map(([k, v]) => [k, v.trim() || null]))
+    isian.harga = form.harga === '' ? null : Number(form.harga)
+    isian.harga_deal = form.harga_deal === '' ? null : Number(form.harga_deal)
+    const ok = await jalankan(idEdit === null
+      ? supabase.from('vendors').insert(isian)
+      : supabase.from('vendors').update(isian).eq('id', idEdit),
+    idEdit === null ? 'Vendor berhasil ditambahkan.' : 'Data vendor diperbarui.')
+    if (ok) {
+      setIdEdit(null)
+      setForm(kosong)
     }
   }
 
-  const mulaiEdit = (vendor) => {
-    setEditId(vendor.id)
-    setForm({
-      nama: vendor.nama || '',
-      jenis: vendor.jenis || '',
-      kontak: vendor.kontak || '',
-      harga: formatNominal(vendor.harga),
-      status: vendor.status || 'survei',
-    })
-    tampilkanPesan('', '')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const hapus = async (v) => {
+    if (!window.confirm(`Hapus vendor "${v.nama}"?`)) return
+    const ok = await jalankan(supabase.from('vendors').delete().eq('id', v.id),
+      'Vendor berhasil dihapus.')
+    if (ok && v.id === idEdit) batal()
   }
 
-  const batalEdit = () => {
-    setEditId(null)
-    setForm(formKosong)
-    tampilkanPesan('', '')
-  }
+  if (!daftar) return <p>{pesan || 'Memuat vendor...'}</p>
 
-  const ubahStatus = async (vendor, statusBaru) => {
-    const berhasil = await jalankan(
-      supabase.from('vendors').update({ status: statusBaru }).eq('id', vendor.id),
-      'Status vendor berhasil diperbarui.',
-    )
-    if (berhasil && editId === vendor.id) ubahForm('status', statusBaru)
-  }
-
-  const hapus = async (vendor) => {
-    if (!window.confirm(`Hapus vendor "${vendor.nama}"?`)) return
-
-    const berhasil = await jalankan(
-      supabase.from('vendors').delete().eq('id', vendor.id),
-      'Vendor berhasil dihapus.',
-    )
-
-    if (berhasil && vendor.id === editId) {
-      setEditId(null)
-      setForm(formKosong)
-    }
-  }
-
-  const kataKunci = cari.toLowerCase().trim()
-
-  const hasilPencarian = daftar.filter((vendor) => {
-    const status = vendor.status || 'survei'
-    const cocokPencarian = !kataKunci || [
-      vendor.nama,
-      vendor.jenis,
-      vendor.kontak,
-      status,
-      formatRupiah(vendor.harga),
-    ]
-      .filter(Boolean)
-      .some((nilai) => String(nilai).toLowerCase().includes(kataKunci))
-
-    return cocokPencarian &&
-      (filterStatus === 'semua' || status === filterStatus)
-  })
+  const isi = (kolom) => (e) => setForm({ ...form, [kolom]: e.target.value })
+  const isiHarga = (kolom) => (e) => setForm({ ...form, [kolom]: angka(e.target.value) })
+  const semuaJenis = [...new Set(daftar.map((v) => v.jenis).filter(Boolean))].sort()
+  const kata = cari.trim().toLowerCase()
+  const tampil = daftar.filter((v) =>
+    (saring === 'semua' || (v.status || 'survei') === saring) &&
+    (!jenis || v.jenis === jenis) &&
+    [v.nama, v.jenis, v.kontak, v.telepon, v.alamat, v.catatan]
+      .join(' ').toLowerCase().includes(kata))
+  // Saat satu kategori dipilih, vendor diurutkan dari harga termurah.
+  if (jenis) tampil.sort((a, b) => nilai(a) - nilai(b))
+  const booked = daftar.filter((v) => ['deal', 'lunas'].includes(v.status))
 
   return (
-    <section className="vendor-page">
-      <h2>{editId ? 'Edit Vendor' : 'Vendor'}</h2>
-
-      {pesan && (
-        <p className={`notifikasi ${jenisPesan}`}>
-          {jenisPesan === 'gagal' ? `Gagal: ${pesan}` : pesan}
-        </p>
-      )}
-
-      <div className="filter-bar">
-        <input type="search" aria-label="Cari vendor"
-          placeholder="Cari vendor, jenis, kontak, atau status..."
-          value={cari} onChange={(e) => setCari(e.target.value)} />
-        <select aria-label="Filter status vendor" value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}>
-          <option value="semua">Semua Status</option>
-          {pilihanStatus}
-        </select>
-      </div>
+    <section>
+      <h2>{idEdit === null ? 'Vendor' : 'Edit Vendor'}</h2>
+      <p>{daftar.length} vendor · {booked.length} sudah dibooking<br />
+        Nilai kesepakatan {rupiah(booked.reduce((t, v) => t + Number(v.harga_deal || 0), 0))}</p>
+      {pesan && <p role="status">{pesan}</p>}
 
       <form className="isian" onSubmit={simpan}>
-        <input placeholder="Nama vendor" value={form.nama} required
-          onChange={(e) => ubahForm('nama', e.target.value)} />
-        <input placeholder="Jenis vendor" value={form.jenis}
-          onChange={(e) => ubahForm('jenis', e.target.value)} />
-        <input placeholder="Kontak vendor" value={form.kontak}
-          onChange={(e) => ubahForm('kontak', e.target.value)} />
-        <input inputMode="numeric" placeholder="Harga, contoh: 1.500.000"
-          value={form.harga}
-          onChange={(e) => ubahForm('harga', formatNominal(e.target.value))} />
-        <select aria-label="Status vendor" value={form.status}
-          onChange={(e) => ubahForm('status', e.target.value)}>
+        <input placeholder="Nama vendor" value={form.nama} onChange={isi('nama')} required />
+        <input placeholder="Kategori" list="kategori-vendor" value={form.jenis}
+          onChange={isi('jenis')} />
+        <datalist id="kategori-vendor">
+          {kategori.map((k) => <option key={k} value={k} />)}
+        </datalist>
+        <input placeholder="Nama kontak" value={form.kontak} onChange={isi('kontak')} />
+        <input type="tel" placeholder="Nomor telepon / WhatsApp" value={form.telepon}
+          onChange={isi('telepon')} />
+        <input placeholder="Alamat" value={form.alamat} onChange={isi('alamat')} />
+        <input inputMode="numeric" placeholder="Harga penawaran (Rp)"
+          value={titik(form.harga)} onChange={isiHarga('harga')} />
+        <input inputMode="numeric" placeholder="Harga kesepakatan (Rp)"
+          value={titik(form.harga_deal)} onChange={isiHarga('harga_deal')} />
+        <select aria-label="Status booking" value={form.status} onChange={isi('status')}>
           {pilihanStatus}
         </select>
-        <div className="tombol-form">
-          <button type="submit">
-            {editId ? 'Simpan Perubahan' : 'Tambah Vendor'}
-          </button>
-          {editId && (
-            <button type="button" onClick={batalEdit}>Batal</button>
-          )}
-        </div>
+        <textarea rows="4" placeholder="Catatan meeting" style={gayaArea}
+          value={form.catatan} onChange={isi('catatan')} />
+        <button>{idEdit === null ? 'Tambah Vendor' : 'Simpan Perubahan'}</button>
+        {idEdit !== null && <button type="button" onClick={batal}>Batal</button>}
       </form>
 
-      <div className="ringkasan-vendor">
-        Menampilkan {hasilPencarian.length} dari {daftar.length} vendor
+      <div className="filter-bar">
+        <input type="search" aria-label="Cari vendor" placeholder="Cari vendor..."
+          value={cari} onChange={(e) => setCari(e.target.value)} />
+        <select aria-label="Filter status" value={saring}
+          onChange={(e) => setSaring(e.target.value)}>
+          <option value="semua">Semua status</option>
+          {pilihanStatus}
+        </select>
       </div>
+      <select aria-label="Bandingkan kategori" value={jenis} style={{ width: '100%' }}
+        onChange={(e) => setJenis(e.target.value)}>
+        <option value="">Semua kategori (pilih satu untuk membandingkan)</option>
+        {semuaJenis.map((k) => <option key={k} value={k}>{k}</option>)}
+      </select>
+      <p>Menampilkan {tampil.length} dari {daftar.length} vendor</p>
 
-      {hasilPencarian.length === 0 && (
-        <p>{daftar.length === 0
-          ? 'Belum ada data vendor.'
-          : 'Tidak ada vendor yang cocok.'}</p>
-      )}
-
-      {hasilPencarian.map((vendor) => (
-        <div className="baris" key={vendor.id}>
+      {tampil.map((v, i) => (
+        <div className="baris" key={v.id}>
           <div>
-            <strong>{vendor.nama}</strong><br />
-            <small>{vendor.jenis || '-'} · {formatRupiah(vendor.harga)}</small><br />
-            <small>{vendor.kontak || '-'}</small>
+            <strong>{v.nama}</strong>
+            {jenis && i === 0 && tampil.length > 1 && nilai(v) !== Infinity &&
+              <small> · Termurah</small>}
+            <br />
+            <small>{v.jenis || 'Tanpa kategori'}</small><br />
+            <small>Penawaran {rupiah(v.harga)} · Deal {rupiah(v.harga_deal)}</small><br />
+            <small>{[v.kontak, v.telepon, v.alamat].filter(Boolean).join(' · ') || '-'}</small>
+            {v.catatan && <><br /><small>{v.catatan}</small></>}
           </div>
-          <select aria-label={`Status ${vendor.nama}`}
-            value={vendor.status || 'survei'}
-            onChange={(e) => ubahStatus(vendor, e.target.value)}>
+          <select aria-label={`Status ${v.nama}`} value={v.status || 'survei'}
+            onChange={(e) => jalankan(supabase.from('vendors')
+              .update({ status: e.target.value }).eq('id', v.id), 'Status diperbarui.')}>
             {pilihanStatus}
           </select>
-          <button type="button" onClick={() => mulaiEdit(vendor)}>Edit</button>
-          <button type="button" onClick={() => hapus(vendor)}>Hapus</button>
+          {nomorWa(v.telepon) && (
+            <button onClick={() => window.open(`https://wa.me/${nomorWa(v.telepon)}`,
+              '_blank', 'noopener')}>
+              WhatsApp
+            </button>
+          )}
+          <button onClick={() => edit(v)}>Edit</button>
+          <button onClick={() => hapus(v)}>Hapus</button>
         </div>
       ))}
     </section>
