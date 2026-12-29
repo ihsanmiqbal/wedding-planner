@@ -9,6 +9,8 @@ const kosong = {
 
 const peran = ['admin', 'keluarga', 'lihat']
 
+const labelPeran = (role) => role ?? 'menunggu'
+
 export default function Anggota({ emailSaya }) {
   const [daftar, setDaftar] = useState([])
   const [baru, setBaru] = useState(kosong)
@@ -58,6 +60,12 @@ export default function Anggota({ emailSaya }) {
       role: baru.role,
     }
 
+    if (!data.role) {
+      setPesan('Pilih peran anggota terlebih dahulu.')
+      setJenisPesan('gagal')
+      return
+    }
+
     if (editEmail) {
       const ok = await jalankan(
         supabase
@@ -72,6 +80,18 @@ export default function Anggota({ emailSaya }) {
         setEditEmail(null)
       }
 
+      return
+    }
+
+    const sudahTerdaftar = daftar.some(
+      (anggota) => anggota.email === data.email,
+    )
+
+    if (sudahTerdaftar) {
+      setPesan(
+        'Email itu sudah terdaftar. Pilih perannya langsung pada daftar di bawah.',
+      )
+      setJenisPesan('gagal')
       return
     }
 
@@ -90,7 +110,7 @@ export default function Anggota({ emailSaya }) {
     setBaru({
       email: anggota.email || '',
       nama: anggota.nama || '',
-      role: anggota.role || 'keluarga',
+      role: anggota.role || '',
     })
     setPesan('')
     setJenisPesan('')
@@ -112,11 +132,9 @@ export default function Anggota({ emailSaya }) {
   }
 
   const ubahPeran = async (anggota, role) => {
-    if (
-      !window.confirm(
-        `Ubah peran ${anggota.nama} menjadi ${role}?`,
-      )
-    ) {
+    const namaTampil = anggota.nama || anggota.email
+
+    if (!window.confirm(`Ubah peran ${namaTampil} menjadi ${role}?`)) {
       return
     }
 
@@ -130,7 +148,9 @@ export default function Anggota({ emailSaya }) {
   }
 
   const hapus = async (anggota) => {
-    if (!window.confirm(`Hapus ${anggota.nama}?`)) {
+    const namaTampil = anggota.nama || anggota.email
+
+    if (!window.confirm(`Hapus ${namaTampil}?`)) {
       return
     }
 
@@ -149,10 +169,25 @@ export default function Anggota({ emailSaya }) {
 
   const kata = cari.toLowerCase().trim()
 
-  const hasilPencarian = daftar.filter((anggota) => {
+  const jumlahMenunggu = daftar.filter(
+    (anggota) => anggota.role == null,
+  ).length
+
+  const urut = [...daftar].sort((a, b) => {
+    const aMenunggu = a.role == null
+    const bMenunggu = b.role == null
+
+    if (aMenunggu !== bMenunggu) {
+      return aMenunggu ? -1 : 1
+    }
+
+    return (a.nama || a.email).localeCompare(b.nama || b.email)
+  })
+
+  const hasilPencarian = urut.filter((anggota) => {
     const cocokKata =
       !kata ||
-      [anggota.nama, anggota.email, anggota.role]
+      [anggota.nama, anggota.email, labelPeran(anggota.role)]
         .filter(Boolean)
         .some((nilai) =>
           String(nilai).toLowerCase().includes(kata),
@@ -160,7 +195,9 @@ export default function Anggota({ emailSaya }) {
 
     const cocokPeran =
       filterPeran === 'semua' ||
-      anggota.role === filterPeran
+      (filterPeran === 'menunggu'
+        ? anggota.role == null
+        : anggota.role === filterPeran)
 
     return cocokKata && cocokPeran
   })
@@ -190,6 +227,9 @@ export default function Anggota({ emailSaya }) {
           onChange={(e) => setFilterPeran(e.target.value)}
         >
           <option value="semua">Semua Peran</option>
+          <option value="menunggu">
+            Menunggu{jumlahMenunggu ? ` (${jumlahMenunggu})` : ''}
+          </option>
 
           {peran.map((nilai) => (
             <option key={nilai} value={nilai}>
@@ -213,14 +253,20 @@ export default function Anggota({ emailSaya }) {
           placeholder="Nama"
           value={baru.nama}
           onChange={isi('nama')}
-          required
         />
 
         <select
           aria-label="Peran"
           value={baru.role}
           onChange={isi('role')}
+          required
         >
+          {!baru.role && (
+            <option value="" disabled>
+              — pilih peran —
+            </option>
+          )}
+
           {peran.map((nilai) => (
             <option key={nilai} value={nilai}>
               {nilai}
@@ -228,73 +274,81 @@ export default function Anggota({ emailSaya }) {
           ))}
         </select>
 
-        <button type="submit">
-          {editEmail ? 'Simpan Perubahan' : 'Tambah'}
-        </button>
-
-        {editEmail && (
-          <button type="button" onClick={batalEdit}>
-            Batal
+        <div className="tombol-form">
+          <button type="submit">
+            {editEmail ? 'Simpan Perubahan' : 'Tambah'}
           </button>
-        )}
+
+          {editEmail && (
+            <button type="button" onClick={batalEdit}>
+              Batal
+            </button>
+          )}
+        </div>
       </form>
 
-      {hasilPencarian.map((anggota) => {
-        const saya = anggota.email === emailSaya
+      {hasilPencarian.length === 0 ? (
+        <p className="data-kosong">
+          {daftar.length === 0
+            ? 'Belum ada anggota.'
+            : 'Tidak ada anggota yang cocok.'}
+        </p>
+      ) : (
+        hasilPencarian.map((anggota) => {
+          const saya = anggota.email === emailSaya
+          const menunggu = anggota.role == null
+          const namaTampil = anggota.nama || anggota.email
 
-        return (
-          <div className="baris" key={anggota.email}>
-            <div>
-              <strong>
-                {anggota.nama}
-                {saya && ' (Anda)'}
-              </strong>
-              <br />
-              <small>{anggota.email}</small>
-            </div>
-
-            <select
-              value={anggota.role}
-              disabled={saya}
-              onChange={(e) =>
-                ubahPeran(anggota, e.target.value)
-              }
-              aria-label={`Peran ${anggota.nama}`}
+          return (
+            <div
+              className={`baris${menunggu ? ' menunggu' : ''}`}
+              key={anggota.email}
             >
-              {peran.map((nilai) => (
-                <option key={nilai} value={nilai}>
-                  {nilai}
-                </option>
-              ))}
-            </select>
+              <div>
+                <strong>
+                  {anggota.nama || (
+                    <span style={{ opacity: 0.6 }}>(tanpa nama)</span>
+                  )}
+                  {saya && ' (Anda)'}
+                </strong>
+                {menunggu && (
+                  <small className="lencana-menunggu">menunggu</small>
+                )}
+                <br />
+                <small>{anggota.email}</small>
+              </div>
 
-            {!saya && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => mulaiEdit(anggota)}
-                >
-                  Edit
-                </button>
+              <select
+                value={anggota.role ?? ''}
+                disabled={saya}
+                onChange={(e) => ubahPeran(anggota, e.target.value)}
+                aria-label={`Peran ${namaTampil}`}
+              >
+                {menunggu && (
+                  <option value="" disabled>
+                    — menunggu dipilih —
+                  </option>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => hapus(anggota)}
-                >
+                {peran.map((nilai) => (
+                  <option key={nilai} value={nilai}>
+                    {nilai}
+                  </option>
+                ))}
+              </select>
+
+              <button type="button" onClick={() => mulaiEdit(anggota)}>
+                Edit
+              </button>
+
+              {!saya && (
+                <button type="button" onClick={() => hapus(anggota)}>
                   Hapus
                 </button>
-              </>
-            )}
-          </div>
-        )
-      })}
-
-      {hasilPencarian.length === 0 && (
-        <p className="data-kosong">
-          {cari || filterPeran !== 'semua'
-            ? 'Anggota tidak ditemukan.'
-            : 'Belum ada data anggota.'}
-        </p>
+              )}
+            </div>
+          )
+        })
       )}
     </section>
   )
