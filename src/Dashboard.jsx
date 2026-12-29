@@ -22,19 +22,26 @@ export default function Dashboard({ role }) {
       supabase.from('tasks').select('selesai'),
       supabase.from('guests').select('jumlah'),
       role === 'admin'
-        ? supabase.from('budget_items').select('rencana, realisasi')
+        ? supabase.from('pembayaran').select('nominal')
         : Promise.resolve({ data: [] }),
-    ]).then(([w, t, g, b]) => {
-      const error = w.error || t.error || g.error || b.error
+      role === 'admin'
+        ? supabase.from('wedding_anggaran').select('total').maybeSingle()
+        : Promise.resolve({ data: null }),
+      role === 'admin'
+        ? supabase.from('vendors').select('id').in('status', ['deal', 'lunas'])
+        : Promise.resolve({ data: [] }),
+    ]).then(([w, t, g, b, a, v]) => {
+      const error = w.error || t.error || g.error || b.error || a.error || v.error
       setData(error ? { error: error.message }
-        : { wedding: w.data, tasks: t.data, guests: g.data, budget: b.data })
+        : { wedding: w.data, tasks: t.data, guests: g.data, bayar: b.data,
+          anggaran: a.data?.total || 0, booked: v.data.length })
     })
   }, [role])
 
   if (!data) return <p>Memuat dashboard...</p>
   if (data.error) return <p>Gagal memuat: {data.error}</p>
 
-  const { wedding, tasks, guests, budget } = data
+  const { wedding, tasks, guests, bayar, anggaran, booked } = data
   const selesai = tasks.filter((t) => t.selesai).length
   const persen = tasks.length ? Math.round((selesai / tasks.length) * 100) : 0
 
@@ -63,11 +70,21 @@ export default function Dashboard({ role }) {
         <p>orang</p>
       </div>
       {role === 'admin' && (
-        <div className="kartu">
-          <h2>Terpakai</h2>
-          <p className="besar">{rupiah(total(budget, 'realisasi'))}</p>
-          <p>dari {rupiah(total(budget, 'rencana'))}</p>
-        </div>
+        <>
+          <div className="kartu">
+            <h2>Vendor dibooking</h2>
+            <p className="besar">{booked}</p>
+          </div>
+          <div className="kartu">
+            <h2>Total anggaran</h2>
+            <p className="besar">{rupiah(anggaran)}</p>
+          </div>
+          <div className="kartu">
+            <h2>Pengeluaran</h2>
+            <p className="besar">{rupiah(total(bayar, 'nominal'))}</p>
+            <p>Sisa {rupiah(anggaran - total(bayar, 'nominal'))}</p>
+          </div>
+        </>
       )}
     </section>
   )
